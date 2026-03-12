@@ -1,0 +1,136 @@
+# Sprint Review — Cosmetics Store Inventory System
+
+**Last updated:** Sprint 6 polish  
+**Test suite:** 30 tests across 6 sprints
+
+---
+
+## Sprint 1 — Foundation & Core
+
+### Coverage
+
+| Test File | Tests | Purpose |
+|-----------|-------|---------|
+| `ApplicationBootstrapTest` | 3 | App boots, login page, scan requires auth |
+| `AdminRoleEnforcementTest` | 2 | Employee denied admin, unauthenticated redirect |
+| `LoginTest` | 3 | Login redirect, valid credentials, invalid credentials |
+
+### Review
+
+- **Auth:** Login, logout, role enforcement verified.
+- **Routes:** `/`, `/login`, `/admin`, `/scan` behave as expected.
+- **Gaps:** Password reset flow not tested (optional).
+
+---
+
+## Sprint 2 — Admin CRUD & Filament Resources
+
+### Coverage
+
+| Test File | Tests | Purpose |
+|-----------|-------|---------|
+| `ProductSkuUniqueTest` | 2 | DB unique constraint, no duplicate SKU |
+| `ProductQrDownloadTest` | 2 | Admin downloads QR as SVG and PNG |
+
+### Review
+
+- **Validation:** SKU uniqueness enforced at DB level.
+- **QR:** Download endpoints return correct format and filename.
+- **Gaps:** Filament CRUD (create/edit forms) tested via browser; no API-level tests for Supplier/User CRUD.
+
+---
+
+## Sprint 3 — QR System & Scan Interface
+
+### Coverage
+
+| Test File | Tests | Purpose |
+|-----------|-------|---------|
+| `ScanSellTest` | 3 | Reject > stock, sell equals stock, admin override |
+| `ScanRestockTest` | 1 | Restock increases stock |
+| `ScanEanLookupTest` | 3 | Product by EAN, product by ID, not found |
+| `ConcurrentScanTest` | 1 | 20 sequential sells, stock consistency |
+
+### Review
+
+- **Sell/Restock:** Quantity validation, transaction logging, admin override as adjustment.
+- **Lookup:** `?p=` and `?ean=` both resolve products.
+- **Concurrency:** Sequential sells maintain correct final stock (DB locking).
+
+---
+
+## Sprint 4 — Dashboard, Alerts & Bulk Import
+
+### Coverage
+
+| Test File | Tests | Purpose |
+|-----------|-------|---------|
+| `ProductImportSyncTest` | 4 | Create, update, skip, invalid CSV |
+| `ImportProductsQueuedTest` | 2 | Queued create, idempotent update |
+| `ExportTest` | 3 | Products CSV, transactions CSV, employee denied |
+
+### Review
+
+- **Sync import:** ProductImportService create/update/skip and error handling.
+- **Queued import:** ImportProductsJob + chunks, idempotent by SKU.
+- **Export:** Admin can export products and transactions; employee denied.
+- **Gaps:** Dashboard widgets not tested (Filament UI).
+
+---
+
+## Sprint 5 — Testing, Security & Deployment
+
+### Coverage
+
+| Test File | Tests | Purpose |
+|-----------|-------|---------|
+| `ConcurrentScanTest` | 1 | Load-style: 20 sells, no data races |
+| All tests | — | PHPStan Level 8, Pint formatted |
+
+### Review
+
+- **Load test:** 20 sequential sells; stock and transaction count correct.
+- **Quality:** PHPStan, Pint, Pest/PHPUnit.
+- **Gaps:** Rate limit on scan endpoints not asserted; deployment/backup manual.
+
+---
+
+## Sprint 6 — Polish & Enhancements
+
+### Coverage
+
+| Change | Purpose |
+|--------|---------|
+| `TestCase` helpers | `createProductWithSupplier()`, `createAdmin()`, `createEmployee()`, `createTestCsv()` |
+| Refactored tests | Less duplication, shared setup |
+| New tests | Login, EAN lookup, sync import, export |
+| `ApplicationBootstrapTest` | Replaces generic ExampleTest |
+
+### Review
+
+- **Refactor:** Shared helpers reduce boilerplate.
+- **Coverage:** EAN scan, sync import, export, login flow.
+- **Naming:** Clear test names and file organization.
+
+---
+
+## Test Execution
+
+```bash
+php artisan test
+./vendor/bin/phpstan analyse
+./vendor/bin/pint --test
+```
+
+---
+
+## Test → Sprint Mapping
+
+| Sprint | Test Files |
+|--------|------------|
+| 1 | ApplicationBootstrapTest, AdminRoleEnforcementTest, LoginTest |
+| 2 | ProductSkuUniqueTest, ProductQrDownloadTest |
+| 3 | ScanSellTest, ScanRestockTest, ScanEanLookupTest, ConcurrentScanTest |
+| 4 | ProductImportSyncTest, ImportProductsQueuedTest, ExportTest |
+| 5 | ConcurrentScanTest, quality tooling |
+| 6 | All refactors, new tests |

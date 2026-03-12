@@ -1,0 +1,14 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+        - database/factories/
+        - database/seeders/
+
+    level: 8
+
+    ignoreErrors:
+        - '#Static call to instance method .*::factory\(\)#'
+        - '#does not specify its types: TRelatedModel, TDeclaringModel#'

@@ -1,0 +1,181 @@
+# MVP Sprint Plan — Cosmetics Store Inventory System
+
+**Sprint duration:** 2 weeks each  
+**Total:** 6 sprints (~12 weeks)  
+*Adjust for team size; assumes 1–2 full-stack devs.*
+
+---
+
+## Sprint 1 — Foundation & Core
+
+**Goal:** Project skeleton, database, auth, and domain models in place.
+
+### Deliverables
+
+| Task | Description |
+|------|-------------|
+| Laravel project setup | Laravel 13, PostgreSQL, `.env` config |
+| Filament installation | Filament v4 admin panel scaffold |
+| Database migrations | `users`, `suppliers`, `products`, `transactions` with indexes |
+| Authentication | Login, logout, password reset, role field (`admin`/`employee`) |
+| Core models | User, Supplier, Product, Transaction with relationships |
+| Role middleware | Admin vs Employee route protection |
+
+### Acceptance
+
+- [x] Fresh Laravel app runs locally
+- [x] Filament dashboard accessible at `/admin`
+- [x] Users can log in; role stored and enforced
+- [x] Migrations run cleanly; indexes on `products.sku`, `products.id`
+
+---
+
+## Sprint 2 — Admin CRUD & Filament Resources
+
+**Goal:** Full admin management for products, suppliers, and users.
+
+### Deliverables
+
+| Task | Description |
+|------|-------------|
+| Supplier resource | Filament CRUD (name, phone, email, address, notes) |
+| Product resource | Filament CRUD with all fields, supplier relation |
+| User resource | Admin can create/edit users, set role |
+| Transaction resource | Read-only list with filters (product, user, date, type) |
+| Soft deletes | Products and Suppliers use `SoftDeletes` |
+| Validation | Unique SKU, required fields, numeric validation |
+
+### Acceptance
+
+- [x] Admin can add/edit/delete products and suppliers
+- [x] Admin can manage employees (create, edit, set role)
+- [x] Duplicate SKU rejected with validation error
+- [x] Transactions table viewable (empty until Sprint 3)
+
+---
+
+## Sprint 3 — QR System & Scan Interface
+
+**Goal:** QR generation for products and working scan workflow.
+
+### Deliverables
+
+| Task | Description |
+|------|-------------|
+| QR generation | simple-qrcode; payload `product:<id>` or URL format |
+| QR on product | Auto-generate on create; download PNG/SVG |
+| Scan page route | `/scan` — mobile-first, auth required |
+| html5-qrcode | Camera-based QR scanner in browser |
+| Product lookup | Scan → resolve product → show name, SKU, stock |
+| Sell action | Quantity input → reduce stock → log transaction |
+| Restock action | Quantity input → increase stock → log transaction |
+| Concurrency | DB transactions + `lockForUpdate()` on stock updates |
+
+### Acceptance
+
+- [x] Admin can generate and download QR for any product
+- [x] Employee scans QR → product details appear
+- [x] Sell reduces stock; Restock increases stock
+- [x] Every change creates a transaction record
+- [x] No race conditions under concurrent scans (verified)
+
+---
+
+## Sprint 4 — Dashboard, Alerts & Bulk Import
+
+**Goal:** Management visibility and bulk product onboarding.
+
+### Deliverables
+
+| Task | Description |
+|------|-------------|
+| Dashboard widgets | Total products, total stock value, low-stock count |
+| Low-stock alerts | Products where `stock <= low_stock_threshold` |
+| Charts | Sales over time, top-sold products (last 30 days) |
+| CSV import | Template, upload, preview, validation |
+| Bulk import job | Chunked (200–500 rows), queue, upsert by SKU |
+| Import report | Success count, updated count, failed rows with reasons |
+| CSV export | Products and transactions export |
+
+### Acceptance
+
+- [ ] Dashboard shows accurate metrics
+- [ ] Low-stock products appear in alerts
+- [ ] Import of 5,000-row CSV completes without timeout
+- [ ] Re-import updates by SKU (idempotent)
+- [ ] Error rows reported; valid rows imported/updated
+
+---
+
+## Sprint 5 — Testing, Security & Deployment
+
+**Goal:** Production-ready, tested, and deployed.
+
+### Deliverables
+
+| Task | Description |
+|------|-------------|
+| Unit tests | Models, inventory logic (sale/restock edge cases) |
+| Integration tests | Scan flow, transaction creation |
+| Load test | 20 concurrent scans; no data races |
+| Security hardening | Rate limits on scan, CSRF, input validation |
+| Admin override | Sale > stock: employee blocked; admin can force (adjustment) |
+| Deployment | Railway: app + PostgreSQL + storage |
+| Backups | Daily DB backup, 30-day retention |
+| Documentation | README, admin guide, CSV template |
+
+### Acceptance
+
+- [x] Pest tests pass; PHPStan Level 8; Pint formatted
+- [x] Load test: 20 concurrent scans, correct final stock
+- [ ] App deployed and accessible on Railway
+- [ ] Daily backup configured
+- [x] Admin guide and CSV template delivered
+
+---
+
+## Sprint 6 — Polish & Test Enhancement
+
+**Goal:** Refactor tests, improve coverage, document sprint mapping.
+
+### Deliverables
+
+| Task | Description |
+|------|--------------|
+| Test helpers | `createProductWithSupplier()`, `createAdmin()`, `createEmployee()`, `createTestCsv()` |
+| Test refactor | Remove duplication, use shared setup |
+| New tests | Login, EAN lookup, sync import, export |
+| Sprint review | Per-sprint test mapping and coverage notes |
+
+### Acceptance
+
+- [x] TestCase provides reusable helpers
+- [x] All tests use shared setup where applicable
+- [x] LoginTest, ScanEanLookupTest, ProductImportSyncTest, ExportTest added
+- [x] Sprint-Review.mdc documents test → sprint mapping
+
+---
+
+## Sprint Overview
+
+| Sprint | Focus | MVP Blockers Resolved |
+|--------|-------|------------------------|
+| 1 | Foundation & Core | Auth, models, DB |
+| 2 | Admin CRUD | Product/Supplier/User management |
+| 3 | QR & Scan | Core value: scan to sell/restock |
+| 4 | Dashboard & Import | Visibility, bulk onboarding |
+| 5 | Testing & Deploy | Production-ready |
+| 6 | Polish & Tests | Refactor, coverage, documentation |
+
+---
+
+## MVP Definition of Done
+
+All sprints complete when:
+
+- [x] Admin can add products and download QR codes
+- [x] Employee logs in, scans QR, sells/restocks — stock updates, transaction logged
+- [x] CSV import of 5,000 products works and is idempotent by SKU
+- [x] Dashboard shows low-stock alerts consistent with DB
+- [x] No data races under 20 concurrent scans
+- [ ] Daily backup exists; restore tested once

@@ -1,0 +1,20 @@
+---
+description: Enforces branch protection and what gets pushed to main and staging.
+globs: *
+---
+# Git Branch Policy
+
+## Branch Purposes
+
+| Branch | Purpose | What to push |
+|--------|---------|--------------|
+| **main** | Production-ready code only | Completed, tested, reviewed features. No WIP. |
+| **staging** | Pre-production testing | Release candidates. Fully tested before merge. |
+| **develop** | Active development | Feature branches merge here. WIP is acceptable. |
+
+## Rules
+
+- **Do NOT push** incomplete work, debug code, or unnecessary files to `main` or `staging`.
+- **Do NOT push** to `main` or `staging` without explicit approval or completion.
+- Use `develop` for day-to-day work. Merge to `staging` only when ready for QA. Merge to `main` only for releases.
+- Before pushing to `main` or `staging`: run tests, Pint, PHPStan. Ensure no `.env`, logs, or build artifacts are committed.

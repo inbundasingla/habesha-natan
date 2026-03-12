@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "laravel-boost": {
+      "command": "sh",
+      "args": ["-c", "cd backend && php artisan boost:mcp"]
+    }
+  }
+}
