@@ -1,0 +1,185 @@
+# Cosmetics Store Inventory System
+
+## Product Requirements Document (PRD)
+**Version 1.0 — MVP**
+
+---
+
+## 1. Project Overview
+
+The Cosmetics Store Inventory System is a lightweight internal platform that allows store employees to manage product inventory through QR code scanning.
+
+The system will replace the current manual paper-based tracking with a digital workflow that records:
+
+- Products
+- Suppliers
+- Inventory levels
+- Sales transactions
+- Restock events
+- Employee activity
+
+The goal is to give the business real-time visibility of stock levels, prevent inventory mistakes, and improve operational efficiency.
+
+---
+
+## 2. Core Goals
+
+- Track all products digitally
+- Allow employees to scan products when selling
+- Allow employees to scan products when restocking
+- Maintain supplier information
+- Show real-time stock quantities
+- Track which employee performed each action
+- Provide a simple dashboard for management
+
+---
+
+## 3. Technology Stack
+
+### Backend
+- Laravel
+- Laravel Filament (Admin Panel)
+- PostgreSQL
+
+### Infrastructure
+- Deployment: Railway
+- File Storage: Local / S3 compatible
+- QR Generation: Laravel QR package
+
+### Frontend
+- Filament Admin UI
+- Dedicated Scan Page for employees (mobile friendly)
+
+---
+
+## 4. User Roles
+
+### Admin / Manager
+Full access. Can:
+- Create products
+- Manage suppliers
+- View inventory
+- View reports
+- Manage employees
+- View transaction history
+
+### Employee
+Limited access. Can:
+- Login
+- Scan product when selling
+- Scan product when restocking
+- View limited inventory info
+
+---
+
+## 5. Core Features (MVP)
+
+### 5.1 Authentication
+- Employees must log in to the system.
+- Fields: Email, Password, Role (Admin / Employee)
+- Every action will be tied to a user ID.
+
+### 5.2 Products Management
+Admin can create and manage products.
+
+**Fields:**
+| Field | Description |
+|-------|-------------|
+| id | |
+| name | |
+| SKU | |
+| description | |
+| category | |
+| supplier_id | |
+| cost_price | |
+| selling_price | |
+| stock_quantity | |
+| qr_code | |
+| created_at | |
+
+**Features:** Admin can Add, Edit, Delete product, View stock, Generate QR code. Each product gets one unique QR code.
+
+### 5.3 QR Code System
+- Each product generates a QR code containing: `product_id`
+- Example QR payload: `product:12345`
+- The QR code will be printable, attached to product packaging or shelf
+
+### 5.4 Scan System
+- Employees use phone camera or tablet
+- Dedicated page: `/scan`
+- After scanning, system shows: Product name, Current stock
+- Employee chooses: **Sell product** or **Restock product**
+
+**Sell Product:** Employee selects quantity → `stock_quantity = stock_quantity - quantity` → Transaction recorded
+
+**Restock Product:** Employee selects quantity received → `stock_quantity = stock_quantity + quantity` → Transaction recorded
+
+### 5.5 Suppliers Management
+**Supplier fields:** id, name, phone, email, address, notes, created_at  
+Relationship: Supplier → hasMany → Products
+
+### 5.6 Transactions (Inventory History)
+**Transaction table:** id, product_id, user_id, type (sale/restock), quantity, previous_stock, new_stock, created_at
+
+### 5.7 Dashboard
+- **Metrics:** Total Products, Total Stock Items, Low Stock Alerts, Sales Today, Restocks Today
+- **Charts:** Sales per day, Most sold products, Low stock items
+
+---
+
+## 6. Inventory Alerts
+System flags products when `stock_quantity < low_stock_threshold`
+
+---
+
+## 7. Database Schema (Simplified)
+
+**Users:** id, name, email, password, role, created_at  
+**Suppliers:** id, name, phone, email, address, notes, created_at  
+**Products:** id, name, sku, description, supplier_id, cost_price, selling_price, stock_quantity, qr_code, created_at  
+**Transactions:** id, product_id, user_id, type, quantity, previous_stock, new_stock, created_at
+
+---
+
+## 8. QR Scanning Implementation
+- **Laravel:** simple-qrcode
+- **Scanner frontend:** html5-qrcode (Option A) or dedicated mobile scanner devices (Option B)
+
+---
+
+## 9. Admin Panel (Filament)
+Filament resources: Products, Suppliers, Users, Transactions, Dashboard
+
+---
+
+## 10. Employee Workflow
+**Selling:** Login → Scan Page → Scan QR → Select quantity → Press "Sell"  
+**Restocking:** Login → Scan Page → Scan QR → Select "Restock" → Enter quantity
+
+---
+
+## 11. Admin Workflow
+Add suppliers, Add products, Print QR codes, View inventory, Monitor employee actions, Check reports
+
+---
+
+## 12. Future Features (Phase 2)
+Barcode scanner, Purchase Orders, Automatic supplier orders, Advanced analytics, Multi-store support, Export to Excel, POS integration, Mobile app
+
+---
+
+## 13. Development Roadmap
+1. Phase 1 — Setup (Laravel, PostgreSQL, Filament, Auth)
+2. Phase 2 — Core Models
+3. Phase 3 — QR System
+4. Phase 4 — Scanner
+5. Phase 5 — Dashboard
+
+---
+
+## 14. MVP Success Criteria
+- All products stored digitally
+- Employees can scan products
+- Inventory updates automatically
+- Managers see real-time stock
+- All actions logged

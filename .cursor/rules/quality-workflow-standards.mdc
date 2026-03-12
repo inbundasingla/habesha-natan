@@ -1,0 +1,18 @@
+---
+description: Enforces Test-Driven Development (TDD) and static analysis standards.
+globs: tests/**/*.php, app/**/*.php
+---
+# Quality & Workflow Standards
+
+## 1. Pre-Execution Planning
+Before writing any feature code, analyze the PRD and write a brief "Implementation Plan" in the chat. Do not start coding until the plan makes logical sense.
+
+## 2. Testing First (TDD)
+- Use **Pest PHP** for all testing.
+- Write tests *before* or *alongside* the implementation. 
+- Ensure edge cases are tested (e.g., trying to sell more stock than is available, importing a CSV with duplicate SKUs).
+
+## 3. Static Analysis
+- Code must be compliant with PHPStan (Level 8 or higher).
+- Ensure all method parameters and return types are explicitly typed. Do not rely solely on DocBlocks.
+- Run Laravel Pint formatting before considering a file complete.

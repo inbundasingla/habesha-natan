@@ -1,0 +1,22 @@
+---
+description: Enforces the modern Laravel 13 and PHP 8.5 tech stack and architectural boundaries.
+globs: *
+---
+# Tech Stack & Architecture Standards
+
+## 1. Core Technologies
+- **PHP:** 8.5+ (Use strict types `declare(strict_types=1);` in all files. Leverage pipe operators `|>` and new readonly class features where appropriate).
+- **Framework:** Laravel 13.
+- **Admin Panel:** Filament v4.3.
+- **Database:** PostgreSQL 18.
+
+## 2. Architectural Boundaries
+Follow the Service-Action-Repository pattern strictly:
+- **Controllers:** Must be completely logicless. They only handle HTTP requests, input validation, and returning responses.
+- **Actions (`app/Actions`):** Handle single, distinct business processes (e.g., `ProcessProductSaleAction`).
+- **Services (`app/Services`):** Handle complex domain logic and state mutations (e.g., `InventoryService`).
+- **Models (`app/Models`):** Keep them clean. Define relationships, casts, and mutators only. No heavy business logic.
+
+## 3. UI/UX
+- Use Filament's native components for all admin dashboard elements.
+- The `/scan` route must use `html5-qrcode` and be heavily optimized for mobile viewports (large touch targets, clear contrast).

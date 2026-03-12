@@ -1,0 +1,32 @@
+# Dependencies
+/vendor/
+/node_modules/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build
+/public/build/
+/public/hot
+/public/storage
+
+# Logs & cache
+/storage/*.key
+/storage/logs/*
+!/storage/logs/.gitkeep
+
+# Testing
+.phpunit.result.cache
+coverage/

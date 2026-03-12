@@ -1,0 +1,309 @@
+# Project Requirements — Cosmetics Store Inventory System
+
+**Production-ready requirements for Laravel-based QR-driven inventory system**
+
+---
+
+# Executive summary
+
+Build a secure, mobile-first **QR-driven inventory system** for the cosmetics store that tracks products, suppliers, sales, restocks and employee activity. The system must support an initial bulk import (~5k items), fast scanning from phones/tablets, per-user audit trails, low-stock alerts, and an admin UI for management.
+
+---
+
+# Scope (MVP)
+
+**Included:**
+
+* Product CRUD + QR code generation/printing
+* Supplier CRUD and links to products
+* Employee authentication and role-based access (Admin, Employee)
+* Mobile scan page (camera) to Sell / Restock with quantity
+* Transaction history (audit trail) for every stock change
+* Dashboard: totals, low-stock alerts, recent transactions, top-sold
+* Bulk CSV import for products (5,000+)
+* Deployment and basic monitoring, backups
+
+**Excluded (Phase 1):**
+
+* Multi-store synchronization
+* Full POS integration / payment processing
+* Complex forecasting or ML analytics
+* Dedicated native mobile apps (web will be mobile-friendly)
+
+---
+
+# Assumptions
+
+* Single-store initially (one physical location)
+* Devices used to scan are smartphones or tablets with browsers
+* Labels/QR codes will be printed and affixed to products or shelves
+* You control supplier data entry (digital source or CSV)
+
+---
+
+# Technology stack
+
+* Backend / Framework: Laravel
+* Admin UI: Filament
+* Database: PostgreSQL
+* QR generation: Laravel QR package (simple-qrcode)
+* QR scanning in browser: html5-qrcode (camera-based)
+* Hosting / Deployment: Railway
+* Storage: S3-compatible or Railway-provided volumes (initially local for MVP)
+
+---
+
+# Functional requirements (detailed)
+
+Each item below is followed by acceptance criteria (how Cursor should test/verify).
+
+### 1. Authentication & roles
+
+* Implement secure login (email + password), password reset.
+* Roles: `admin`, `employee`. Admin manages everything; employees only scan and view limited product info.
+* **Acceptance:** Admin can create/edit/delete users and set their role. Employees cannot access admin-only pages.
+
+### 2. Product model & CRUD
+
+* Fields: `id`, `name`, `sku` (unique), `barcode`/`alternate_codes`, `category`, `supplier_id`, `cost_price`, `selling_price`, `stock_quantity` (integer), `low_stock_threshold` (int), `qr_code_url`, `notes`, `created_at`, `updated_at`.
+* **Acceptance:** Admin can add/edit/delete products; attempts to create duplicate SKUs fail with validation.
+
+### 3. Supplier model & CRUD
+
+* Fields: `id`, `name`, `phone`, `email`, `address`, `notes`, `created_at`, `updated_at`.
+* **Acceptance:** Admin can add/edit suppliers and associate them to products.
+
+### 4. Transaction (audit) model
+
+* Each stock change inserts a transaction record: `id`, `product_id`, `user_id`, `type` (`sale|restock|adjustment`), `quantity`, `previous_stock`, `new_stock`, `notes`, `created_at`.
+* **Acceptance:** Any Sell/Restock action creates a transaction entry with correct prev/new stock.
+
+### 5. QR code generation & format
+
+* On product creation or request, generate unique QR code containing a compact payload: `{"p":<product_id>}` encoded as URL-safe base64, or simply a URL like `https://<host>/scan?p=<product_id>` (use short token if desired).
+* Provide download PNG and SVG at 300dpi for printing.
+* **Acceptance:** Scanning printed QR yields resolved product in <1s on a standard phone browser.
+
+### 6. Scan page (mobile-first)
+
+* Route `/scan` (mobile-optimized):
+  * Access camera and decode QR (html5-qrcode).
+  * Show product name, SKU, current stock, supplier.
+  * CTA: `Sell` and `Restock`. Quantity input; default 1.
+  * Confirmation modal showing previous and new stock before committing.
+  * Record the action with signed-in user id.
+* **Acceptance:** Device camera reads QR → page shows correct product → Sell reduces stock and logs transaction.
+
+### 7. Stock rules & validation
+
+* Selling cannot reduce stock below 0 (unless admin allows negative adjustments).
+* If attempted sale > current stock, show a soft-block/override flow: allow admin to force (record as adjustment).
+* **Acceptance:** Sale of 5 units when stock 3 returns validation error for employee; admin override creates `adjustment`.
+
+### 8. Bulk import & idempotency
+
+* CSV template: required columns `sku`, `name`, `supplier_name_or_id`, `cost_price`, `selling_price`, `initial_stock`, `category`.
+* Bulk import with preview & validation (report rows with errors).
+* Import must be idempotent: re-importing same file should update existing products by SKU instead of creating duplicates (configurable: update vs skip).
+* Chunked processing for large files; use background job queue (Laravel Queues).
+* **Acceptance:** Uploading 5,000-row CSV completes without timeouts and results in all rows imported/updated. Error rows listed.
+
+### 9. Dashboard & reporting
+
+* Admin dashboard widgets: total products, total stock value (sum stock_quantity * cost_price), low-stock list, recent transactions, top-sold products (last 30 days).
+* Simple CSV export for products and transactions.
+* **Acceptance:** Dashboard displays accurate counts matching DB queries; exports match filters.
+
+### 10. Low-stock alerting
+
+* Product has `low_stock_threshold`. When stock <= threshold, show in "alerts".
+* Optional: daily email summary to admin (phase 2).
+* **Acceptance:** Set threshold to 5; reduce stock to 5 → product appears in alerts.
+
+### 11. Employee activity logs & views
+
+* Admin can query transactions by user and date range.
+* **Acceptance:** Admin filters by employee and sees only transactions by that employee.
+
+---
+
+# Non-functional requirements
+
+* **Performance:** scan endpoint and front-end response must be <500ms typical for a product lookup (local network).
+* **Concurrency:** support simultaneous scans from 10–30 devices; transactions must be consistent (use DB transactions and `SELECT ... FOR UPDATE` where necessary).
+* **Scalability:** design DB and code to scale to 50k products with indexes (SKU, product_id).
+* **Availability:** 99.5% uptime target for MVP.
+* **Backups:** automated daily DB backups; retention 30 days.
+* **Security:**
+  * HTTPS-only
+  * Strong password hashing (bcrypt/argon2)
+  * Role-based access controls
+  * CSRF protection, input validation, rate-limits (scan endpoints)
+* **Data retention:** transaction history kept for at least 2 years (configurable).
+
+---
+
+# Data model (concise)
+
+* `users` (id, name, email, password_hash, role, last_login, created_at)
+* `suppliers` (id, name, phone, email, address, notes, created_at)
+* `products` (id, sku, name, description, category, supplier_id, cost_price, selling_price, stock_quantity, low_stock_threshold, qr_code_url, created_at)
+* `transactions` (id, product_id, user_id, type, quantity, previous_stock, new_stock, notes, created_at)
+* `imports` (id, file_path, status, created_by, created_at) — to track CSV import jobs
+
+---
+
+# API / endpoints (minimal REST)
+
+* `POST /api/login` — returns JWT/session cookie
+* `GET /api/products/:id` — product details
+* `GET /api/products?sku=...&q=...` — search
+* `POST /api/scan` — body `{product_id, action: "sell"|"restock", quantity}` (authenticated)
+* `GET /api/suppliers`
+* `POST /api/imports` — upload CSV
+* `GET /api/transactions` — filtering by product/user/date
+* `GET /api/dashboard` — aggregated metrics
+
+**Security:** these endpoints must require authentication and appropriate role-based checks.
+
+---
+
+# Concurrency & consistency
+
+* Use DB transactions for stock updates. Pseudocode:
+  * Begin transaction
+  * `SELECT stock_quantity FROM products WHERE id=? FOR UPDATE`
+  * Validate and compute new_stock
+  * Insert transaction row
+  * Update product stock
+  * Commit
+* This prevents race conditions during concurrent scans.
+
+---
+
+# Bulk import strategy for 5k items
+
+* Validate CSV server-side with preview (first N rows).
+* Use background queue worker to process batches of 200–500 rows per job.
+* Upsert by SKU (INSERT ... ON CONFLICT DO UPDATE) with explicit mapping.
+* Produce an import report: success count, updated count, failed rows with reasons.
+* If images are included, defer media upload until after record created.
+
+---
+
+# QR labels & printing spec
+
+* Generate high-resolution PNG and SVG.
+* Include: product name, SKU, QR, small human-readable ID.
+* Recommended QR size: 2.5–3 cm for small product labels (test with camera distance).
+* Include label margin and ability to export in A4 sheets (multiple per page).
+
+---
+
+# UX & UI guidelines
+
+* Minimal, large CTAs for mobile scanning.
+* Confirmation step before commit.
+* Show helpful errors (e.g., "scanned unknown product — create new?").
+* Fast feedback: show spinner during DB commit and success toast.
+
+---
+
+# Offline considerations (optional, Phase 2)
+
+* If offline scanning needed, store actions locally (IndexedDB) and sync when online with conflict resolution. For MVP, require online.
+
+---
+
+# Testing plan
+
+* Unit tests for models and inventory business logic (edge cases: negative stock, adjustments).
+* Integration tests for scan flow and transactions.
+* E2E tests for import, scan, and dashboard.
+* Load test: simulate 20 concurrent scan operations to validate DB transaction handling.
+* Acceptance tests defined per user story above.
+
+---
+
+# Monitoring & observability
+
+* Application logs aggregated (timestamp, user, action, product_id, request_id).
+* Track metrics: request latency, error rates, queue lengths, DB connections.
+* Set alerts: error rate > 1% in 5m, failed job rate increased, backup failure.
+
+---
+
+# Deployment & CI/CD
+
+* Git repo with main + feature branches.
+* CI: run phpunit tests, static analysis (PHPStan), migration checks.
+* CD: on merge to main, run migrations and deploy to Railway staging then production after smoke tests.
+* Env: manage secrets via Railway/ENV vault.
+* Migrations: reversible; backups before prod migrations.
+
+---
+
+# Backups & recovery
+
+* Daily DB snapshot, offsite storage, 30-day retention.
+* Recovery runbook: restore test DB → run integrity checks → switch to restored DB.
+* Test restore quarterly.
+
+---
+
+# Documentation & training
+
+* README with run instructions
+* Admin guide: how to create products, generate/print QR, import CSV, run reports
+* Developer docs: DB schema, API contract, queue setup, deployment steps
+* Quick-start training slide deck and 1-page cheat-sheet for floor employees
+
+---
+
+# Acceptance criteria (MVP)
+
+* Admin can add product and download a QR code.
+* Employee logs in and scans QR to Sell and Restock — stock changes and transaction logged.
+* CSV import of 5,000 products completes successfully and is idempotent by SKU.
+* Dashboard shows low-stock alerts consistent with DB.
+* No data races under 20 concurrent scans (verified by load test).
+* Daily backup exists and restore test executed once.
+
+---
+
+# Risks & mitigations
+
+* **Race conditions on stock updates** → use `SELECT ... FOR UPDATE` and transactions.
+* **Long-running imports cause timeouts** → use background jobs and chunking.
+* **Mobile camera incompatibility** → provide fallback keyboard-input scan (USB scanners emulate keyboard).
+* **User adoption/resistance** → create simple training + one-pager.
+
+---
+
+# Roadmap (high-level)
+
+* **Week 0:** Project setup, DB schema, Filament admin scaffolding
+* **Week 1–2:** Products, suppliers, transactions, authentication, QR generation
+* **Week 3:** Scan page, Sell/Restock flow, transaction logging
+* **Week 4:** Bulk import, dashboard, low-stock alerts
+* **Week 5:** Testing, load tests, docs, deployment to production
+
+(Adjust timeline based on team size; this assumes 1–2 full-stack devs + 1 QA.)
+
+---
+
+# Deliverables to hand to Cursor
+
+1. This PRD (finalized).
+2. CSV import template (header example).
+3. Example QR label template (SVG).
+4. Acceptance-test checklist (from Acceptance criteria).
+5. Access / credentials for Railway and any storage.
+
+---
+
+# Next steps (optional)
+
+* Produce the **CSV import template**
+* Produce the **QR payload examples + printable SVG template**
+* Write a one-page **acceptance test checklist** that Cursor can tick off during delivery

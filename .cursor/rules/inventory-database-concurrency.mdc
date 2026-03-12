@@ -1,0 +1,21 @@
+---
+description: Enforces strict data integrity, locking, and indexing rules for the inventory system.
+globs: app/Services/**/*.php, app/Actions/**/*.php, database/migrations/**/*.php
+---
+# Inventory Database & Concurrency Rules
+
+## 1. Zero-Defect Concurrency
+The system will face simultaneous QR code scans. You MUST prevent race conditions:
+- Wrap all inventory modifications inside `DB::transaction()`.
+- Use Pessimistic Locking (`->lockForUpdate()`) when fetching a product whose stock is about to be modified.
+- Do not use simple `update(['stock' => $newStock])` if `increment()` or `decrement()` can be safely used at the database level.
+
+## 2. The Audit Trail (Immutable Transactions)
+- Every time a product's stock changes (Sale, Restock, Adjustment), a corresponding record MUST be inserted into the `transactions` table.
+- The `transactions` table is append-only. Never write code that updates or deletes a transaction record.
+
+## 3. Migrations & Indexing
+- Never alter the database without a Laravel migration.
+- Ensure high-performance lookups: Add a B-Tree index on `products.sku` and `products.id`.
+- Add composite indexes on `transactions` (e.g., `product_id` + `created_at`) to ensure Filament dashboard charts load in under 500ms.
+- Use `SoftDeletes` for `Products` and `Suppliers` to preserve historical transaction integrity.

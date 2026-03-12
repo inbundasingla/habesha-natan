@@ -1,0 +1,664 @@
+# MASTER PRODUCT REQUIREMENTS DOCUMENT (PRD)
+
+## Product Name
+
+**Cosmetics Store Inventory Management System**
+
+## Version
+
+1.0 (MVP)
+
+## Product Type
+
+Internal inventory and sales tracking platform for a cosmetics retail store.
+
+---
+
+# 1. Executive Summary
+
+The Cosmetics Store Inventory Management System is a web-based platform designed to digitize and automate the store's inventory operations.
+
+The system replaces manual paper-based tracking with a **QR-code driven workflow**, enabling employees to scan products during sales and restocking operations.
+
+This system provides real-time inventory visibility, employee accountability, and supplier management while remaining simple enough for non-technical staff.
+
+---
+
+# 2. Objectives
+
+Primary objectives:
+
+1. Digitize product inventory
+2. Provide real-time stock tracking
+3. Enable QR code scanning for products
+4. Record all sales and restocking operations
+5. Track employee actions
+6. Maintain supplier records
+7. Provide a management dashboard
+
+---
+
+# 3. Success Metrics
+
+The system will be considered successful when:
+
+* 100% of products are registered digitally
+* Employees perform all sales using QR scanning
+* Inventory discrepancies are reduced
+* Managers can view real-time stock levels
+* Supplier information is centrally stored
+* All inventory changes are logged
+
+---
+
+# 4. Stakeholders
+
+| Role       | Description                         |
+| ---------- | ----------------------------------- |
+| Owner      | Business owner managing inventory   |
+| Manager    | Responsible for inventory oversight |
+| Employees  | Perform sales and restocking        |
+| Developers | Build and maintain system           |
+
+---
+
+# 5. Technology Stack
+
+## Backend
+
+Laravel 11
+
+## Admin Framework
+
+Laravel Filament
+
+## Database
+
+PostgreSQL
+
+## QR Code Generation
+
+simple-qrcode Laravel package
+
+## QR Scanner
+
+html5-qrcode
+
+## Deployment
+
+Railway
+
+## Storage
+
+Local storage initially
+
+---
+
+# 6. System Architecture
+
+Architecture model:
+
+```
+Employee Device (Phone / Tablet)
+        │
+        │
+QR Scanner Interface
+        │
+        │
+Laravel Application
+        │
+        │
+PostgreSQL Database
+        │
+        │
+Admin Dashboard (Filament)
+```
+
+---
+
+# 7. Core System Modules
+
+The platform consists of the following modules:
+
+1. Authentication System
+2. Product Management
+3. Supplier Management
+4. Inventory Transactions
+5. QR Code System
+6. Scan Interface
+7. Dashboard & Reporting
+8. User Management
+
+---
+
+# 8. User Roles
+
+## Admin
+
+Full system access.
+
+Capabilities:
+
+* Manage products
+* Manage suppliers
+* Manage employees
+* View analytics
+* View transaction history
+* Export data
+
+---
+
+## Employee
+
+Limited access.
+
+Capabilities:
+
+* Login
+* Scan product for sale
+* Scan product for restock
+* View basic product details
+
+---
+
+# 9. Core Entities
+
+The system is built around these domain entities:
+
+* Users
+* Products
+* Suppliers
+* Transactions
+
+---
+
+# 10. Database Schema
+
+## Users Table
+
+Fields:
+
+```
+id
+name
+email
+password
+role
+created_at
+updated_at
+```
+
+Role values:
+
+```
+admin
+employee
+```
+
+---
+
+## Suppliers Table
+
+Fields:
+
+```
+id
+name
+phone
+email
+address
+notes
+created_at
+updated_at
+```
+
+Relationships:
+
+Supplier → hasMany → Products
+
+---
+
+## Products Table
+
+Fields:
+
+```
+id
+name
+sku
+description
+category
+supplier_id
+cost_price
+selling_price
+stock_quantity
+low_stock_threshold
+qr_code
+created_at
+updated_at
+```
+
+Relationships:
+
+Product → belongsTo → Supplier
+
+Product → hasMany → Transactions
+
+---
+
+## Transactions Table
+
+Tracks all stock changes.
+
+Fields:
+
+```
+id
+product_id
+user_id
+type
+quantity
+previous_stock
+new_stock
+notes
+created_at
+```
+
+Transaction types:
+
+```
+sale
+restock
+adjustment
+```
+
+---
+
+# 11. QR Code System
+
+Each product will have a **unique QR code**.
+
+QR codes contain the product identifier.
+
+Example payload:
+
+```
+product:10234
+```
+
+QR codes are generated automatically when a product is created.
+
+Admins can download or print QR codes.
+
+---
+
+# 12. Product Management
+
+Admins can:
+
+* Create products
+* Edit products
+* Delete products
+* View product inventory
+* Assign supplier
+* Generate QR code
+
+---
+
+# 13. Supplier Management
+
+Admins can:
+
+* Add suppliers
+* Edit supplier data
+* Link suppliers to products
+* View supplier product lists
+
+---
+
+# 14. Inventory Transactions
+
+Every stock change generates a transaction record.
+
+This provides:
+
+* inventory audit trail
+* employee tracking
+* historical stock analysis
+
+---
+
+# 15. Inventory Logic
+
+## Sale
+
+When a product is sold:
+
+```
+new_stock = current_stock - quantity
+```
+
+System must validate:
+
+```
+current_stock >= quantity
+```
+
+---
+
+## Restock
+
+When new inventory arrives:
+
+```
+new_stock = current_stock + quantity
+```
+
+---
+
+## Adjustment
+
+Admin can manually adjust stock levels if needed.
+
+---
+
+# 16. Scan Interface
+
+Employees interact with the system using a **scan page**.
+
+Route:
+
+```
+/scan
+```
+
+---
+
+## Scan Workflow
+
+1. Employee logs in
+2. Opens scan interface
+3. Scans product QR code
+4. System identifies product
+5. Product details appear
+6. Employee selects action:
+
+```
+Sell Product
+Restock Product
+```
+
+7. Enter quantity
+8. Confirm action
+9. System updates inventory
+10. Transaction logged
+
+---
+
+# 17. Employee Tracking
+
+Each transaction records:
+
+```
+user_id
+timestamp
+transaction_type
+quantity
+```
+
+Managers can see:
+
+* sales by employee
+* restocks by employee
+
+---
+
+# 18. Dashboard
+
+The dashboard provides operational insights.
+
+### Metrics
+
+* Total products
+* Total inventory value
+* Low stock products
+* Sales today
+* Restocks today
+
+---
+
+### Charts
+
+* sales over time
+* most sold products
+* inventory distribution
+
+---
+
+# 19. Low Stock Alerts
+
+Products trigger alerts when:
+
+```
+stock_quantity <= low_stock_threshold
+```
+
+Alerts appear on dashboard.
+
+---
+
+# 20. QR Scanner Implementation
+
+Recommended scanner library:
+
+```
+html5-qrcode
+```
+
+Advantages:
+
+* Works in browser
+* Uses phone camera
+* No extra hardware required
+
+---
+
+# 21. Admin Panel (Filament)
+
+Filament resources:
+
+```
+Products
+Suppliers
+Users
+Transactions
+Dashboard
+```
+
+Filament features:
+
+* table filters
+* search
+* sorting
+* pagination
+* form validation
+
+---
+
+# 22. Security Requirements
+
+* All routes require authentication
+* Role-based permissions
+* Input validation
+* CSRF protection
+* Rate limiting for scan endpoints
+
+---
+
+# 23. Deployment
+
+Deployment environment:
+
+```
+Railway
+```
+
+Components:
+
+* Laravel application
+* PostgreSQL database
+* File storage
+
+---
+
+# 24. Performance Considerations
+
+System must support:
+
+* 10 employees
+* up to 10,000 products
+* real-time scanning
+
+Expected response time:
+
+```
+< 500ms per scan
+```
+
+---
+
+# 25. Data Backup
+
+Daily automated backups of PostgreSQL database.
+
+---
+
+# 26. Future Features (Phase 2)
+
+Potential future expansions:
+
+### Purchase Orders
+
+Track supplier orders.
+
+### Barcode Support
+
+Add barcode compatibility.
+
+### Multi-store support
+
+Support multiple store locations.
+
+### Inventory Forecasting
+
+Predict stock shortages.
+
+### Mobile App
+
+Dedicated scanning application.
+
+### Advanced Analytics
+
+Sales performance insights.
+
+---
+
+# 27. Development Roadmap
+
+## Phase 1
+
+System Setup
+
+* Laravel project
+* Filament installation
+* Database setup
+* Authentication
+
+---
+
+## Phase 2
+
+Core Models
+
+* Users
+* Products
+* Suppliers
+* Transactions
+
+---
+
+## Phase 3
+
+QR System
+
+* Generate QR codes
+* Print QR labels
+
+---
+
+## Phase 4
+
+Scanning Interface
+
+* QR scanner page
+* Sell workflow
+* Restock workflow
+
+---
+
+## Phase 5
+
+Dashboard
+
+* Inventory overview
+* Charts
+* Alerts
+
+---
+
+# 28. MVP Definition
+
+The MVP is complete when the system allows:
+
+* Product creation
+* Supplier creation
+* QR code generation
+* QR code scanning
+* Inventory sales
+* Inventory restocking
+* Transaction logging
+* Dashboard overview
+
+---
+
+# 29. Constraints
+
+* Must remain simple for non-technical users
+* Must run on phones and tablets
+* Must deploy easily
+
+---
+
+# 30. Key Principles
+
+The system should be:
+
+* simple
+* fast
+* reliable
+* scalable
+* easy to use
+
+---
+
+# 31. Expected Outcome
+
+After implementation:
+
+The cosmetics store will have:
+
+* digital inventory
+* real-time stock visibility
+* employee accountability
+* reduced inventory mistakes
+* operational efficiency
